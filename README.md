@@ -53,6 +53,23 @@ Combos multiply runs (up to x2). Hitting him while he begs, during lights-out, o
 | Pune, Peth Wada | A Puneri paati falls on him |
 | Nashik, Godakath Ghat | Dhol-tasha shockwave launches him |
 
+## DPL 3D (beta, vertical slice)
+
+A 3D side-on brawler at `/3d/`: Gambhir vs Prazz at a floodlit Mumbai stadium.
+Three.js + Rapier physics, built with Vite from `game3d/` into `public/3d/`.
+
+- **Moves:** punch chain (J), bat with hold-to-charge (K), the Lecture grab (L), Gauti Gussa special (Space, needs a full meter). Move with A/D, jump with W. On phones: stick plus buttons.
+- **Prazz:** physics ragdoll with get-up blending. He flees, begs, taunts and occasionally fights back (badly). He can be juggled, knocked into his own stumps, or launched for six.
+- **Presentation:** hit-stop, camera shake, slow-mo, cinematic special, KO replay.
+- **Animations:** Quaternius Universal Animation Library (CC0), see `game3d/public/models/UAL-License.txt`.
+- **Sound:** synthesised. Drop CC0 files into `game3d/public/sfx/<name>.mp3` (punch, bat, thud, whoosh, six, ko, whistle, boing, special, crowd) to override.
+
+```
+cd game3d && npm install
+npm run dev      # http://localhost:5173
+npm run build    # writes ../public/3d, then deploy as below
+```
+
 ## Run locally
 
 ```bash

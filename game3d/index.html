@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070d22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>DPL 3D · Dhulai Premier League</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Rozha+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+
+  <!-- loading -->
+  <section class="scr on" id="s-load">
+    <div class="load-box">
+      <div class="logo">DPL</div>
+      <div class="sub">Dhulai Premier League</div>
+      <div class="bar"><i id="load-bar"></i></div>
+      <div class="muted" id="load-msg">Rolling the pitch…</div>
+    </div>
+  </section>
+
+  <!-- title -->
+  <section class="scr" id="s-title">
+    <div class="title-l">
+      <div class="logo">DPL</div>
+      <div class="sub">Dhulai Premier League</div>
+      <div class="dev">धुलाई प्रीमियर लीग</div>
+      <div class="tag">Aaj batting nahi, fakt dhulai.</div>
+      <button class="btn big" id="b-play">Quick Dhulai</button>
+      <div class="row">
+        <button class="link" id="b-sound">Sound: on</button>
+        <a class="link" href="../">Classic 2D version</a>
+      </div>
+      <div class="fine">Parody game made for friends. Not affiliated with any cricketer, team or board. Cartoon violence only.</div>
+    </div>
+  </section>
+
+  <!-- select -->
+  <section class="scr" id="s-select">
+    <div class="sel-top"><button class="link" id="b-sel-back">&#8592; Back</button><span class="h">Choose your cricketer</span><span></span></div>
+    <div class="roster" id="roster"></div>
+    <div class="sel-info">
+      <div>
+        <div class="sel-name" id="sel-name">Gautam Gambhir</div>
+        <div class="muted" id="sel-style">Pressure brawler. Never stops arguing.</div>
+        <div class="sel-moves" id="sel-moves"></div>
+      </div>
+      <div class="sel-arena">
+        <div class="muted">Arena</div>
+        <div class="arena-card">Mumbai · Samudra Stadium <span class="muted">night match</span></div>
+        <button class="btn big red" id="b-fight">Fight!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="bug">
+      <div class="bug-l"><span class="bug-team" id="hud-name">GAMBHIR</span><span class="bug-runs" id="hud-runs">0</span><span class="bug-x">runs</span></div>
+      <div class="bug-c"><span id="hud-time">60</span></div>
+      <div class="bug-r"><span class="bug-team v">PRAZZ</span><div class="hp"><i id="hud-hp"></i></div></div>
+    </div>
+    <div class="combo" id="hud-combo"></div>
+    <div class="ticker" id="hud-ticker"></div>
+    <div class="banner" id="hud-banner"><b></b><span></span></div>
+    <div id="floats"></div>
+    <button class="pbtn" id="b-pause" aria-label="Pause">II</button>
+  </div>
+
+  <!-- touch controls -->
+  <div id="touch">
+    <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+    <div class="tbtns">
+      <div class="tb sp" id="t-sp"><span>Special</span></div>
+      <div class="tb gr" id="t-gr"><span>Grab</span></div>
+      <div class="tb hv" id="t-hv"><span>Bat</span></div>
+      <div class="tb lt" id="t-lt"><span>Punch</span></div>
+    </div>
+  </div>
+
+  <!-- intro / letterbox -->
+  <div id="letterbox"><i></i><i></i></div>
+  <div id="namecard"><div class="nc-k" id="nc-k"></div><div class="nc-n" id="nc-n"></div><div class="nc-s" id="nc-s"></div></div>
+  <button class="link skip" id="b-skip">Skip &#8250;</button>
+
+  <!-- pause -->
+  <section class="scr modal" id="s-pause">
+    <div class="panel">
+      <div class="h">Drinks break</div>
+      <button class="btn" id="b-resume">Resume</button>
+      <div class="muted keys">Keyboard: A / D move · W jump · J punch · K bat (hold to charge) · L grab · Space special</div>
+      <button class="btn ghost" id="b-quit">Quit match</button>
+    </div>
+  </section>
+
+  <!-- result -->
+  <section class="scr" id="s-result">
+    <div class="res">
+      <div class="res-l">
+        <div class="muted" id="res-k">Full time</div>
+        <div class="res-runs" id="res-runs">0</div>
+        <div class="res-sub" id="res-sub">runs off Prazz</div>
+        <div class="award"><div class="small">Prazz is awarded</div><div class="aw" id="res-title">-</div></div>
+        <div class="row">
+          <button class="btn" id="b-rematch">Rematch</button>
+          <button class="btn ghost" id="b-replay">Watch replay</button>
+          <button class="btn green" id="b-share">Share</button>
+        </div>
+        <button class="link" id="b-menu">Main menu</button>
+      </div>
+      <div class="res-r">
+        <div class="card-h"><span>Prazz XI · humiliation scorecard</span><span id="res-hi"></span></div>
+        <div class="hi-bar"><i id="res-hibar"></i></div>
+        <div class="stats" id="res-stats"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

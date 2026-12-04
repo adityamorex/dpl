@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0E1B3D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Dhulai Premier League</title>
+<meta name="description" content="Aaj batting nahi, fakt dhulai. A Maharashtra cricket comedy brawler.">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Rozha+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<!-- TITLE -->
+<section class="screen on" id="s-title">
+  <div class="title-wrap">
+    <div class="title-left">
+      <div class="logo">DPL</div>
+      <div class="logo-sub">Dhulai Premier League</div>
+      <div class="logo-dev">धुलाई प्रीमियर लीग</div>
+      <div class="tag">Aaj batting nahi, fakt dhulai.</div>
+      <button class="btn big" id="b-start">Toss kara</button>
+      <div class="fine">Parody game for friends. Not affiliated with any cricketer, team or board. Cartoon violence only. <a href="#" id="b-credits">Photo credits</a></div>
+    </div>
+    <div class="title-right">
+      <div class="victim-card">
+        <img src="assets/heads/victim_smile.jpg" alt="" class="vface">
+        <div class="stamp">PRAZZ</div>
+      </div>
+      <div class="vname-l">Today's victim, every day</div>
+    </div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section class="screen" id="s-menu">
+  <div class="menu-wrap">
+    <div class="menu-head"><span class="logo sm">DPL</span><span class="muted">Choose how <b class="vn">Prazz</b> gets thrashed</span></div>
+    <div class="menu-btns">
+      <button class="btn big" id="b-cpu"><span class="ic">&#x1F916;&#xFE0E;</span>Play vs computer</button>
+      <button class="btn big red" id="b-friend"><span class="ic">&#x2694;&#xFE0E;</span>Play with friend</button>
+      <button class="btn ghost" id="b-practice">Net practice (solo, 60 s)</button>
+    </div>
+    <div class="menu-foot"><button class="link" id="b-back-title">&#8592; Back</button><button class="link" id="b-sound">Sound: on</button></div>
+  </div>
+</section>
+
+<!-- ROOM -->
+<section class="screen" id="s-room">
+  <div class="room-wrap">
+    <div class="room-top"><button class="link" id="b-room-back">&#8592; Back</button><span class="h">Play with friend</span></div>
+    <div class="room-cols">
+      <div class="panel" id="p-create">
+        <div class="muted">Create a room and send the link</div>
+        <div class="code" id="room-code">----</div>
+        <div class="row">
+          <button class="btn green" id="b-share">Share on WhatsApp</button>
+          <button class="btn ghost sm" id="b-copy">Copy link</button>
+        </div>
+        <div class="status" id="room-status">Tap "Create room" to start</div>
+        <button class="btn" id="b-create">Create room</button>
+      </div>
+      <div class="panel">
+        <div class="muted">Have a code?</div>
+        <input id="join-code" class="codein" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn" id="b-join">Join room</button>
+        <div class="status" id="join-status">Opening a shared link joins automatically.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SELECT -->
+<section class="screen" id="s-select">
+  <div class="sel-wrap">
+    <div class="sel-top"><button class="link" id="b-sel-back">&#8592; Back</button><span class="h" id="sel-title">Pick your cricketer</span><span class="muted" id="sel-room"></span></div>
+    <div class="sel-main">
+      <div class="slot" id="slot0"><div class="who">You</div><img alt=""><div class="nm">-</div><div class="st muted">-</div></div>
+      <div class="sel-mid">
+        <div class="grid" id="grid"></div>
+        <div class="bakra-row"><img src="assets/heads/victim.jpg" alt=""><div><b class="vn">Prazz</b> &middot; the victim &middot; always selected</div></div>
+      </div>
+      <div class="slot" id="slot1"><div class="who">CPU</div><img alt=""><div class="nm">-</div><div class="st muted">-</div></div>
+    </div>
+    <div class="sel-opts">
+      <div class="opt"><span class="muted">Arena</span><div class="chips" id="arena-chips"></div></div>
+      <div class="opt" id="opt-diff"><span class="muted">Difficulty</span><div class="chips" id="diff-chips"></div></div>
+      <div class="opt" id="opt-rounds"><span class="muted">Rounds</span><div class="chips" id="round-chips"></div></div>
+      <button class="btn big red" id="b-fight">Fight!</button>
+      <div class="status" id="sel-wait"></div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section class="screen" id="s-result">
+  <div class="res-wrap">
+    <div class="res-left">
+      <div class="muted" id="res-mode">Match result</div>
+      <div class="res-win" id="res-win">-</div>
+      <div class="res-score" id="res-score">-</div>
+      <div class="res-photo"><canvas id="res-face" width="220" height="220"></canvas></div>
+      <div class="award"><div class="small">Prazz is awarded</div><div class="aw" id="res-title">-</div></div>
+    </div>
+    <div class="res-right">
+      <div class="card-h"><span>Prazz XI &middot; scorecard</span><span id="res-hi"></span></div>
+      <div class="hi-bar"><div id="res-hibar"></div></div>
+      <div class="stats" id="res-stats"></div>
+      <div class="row res-btns">
+        <button class="btn" id="b-rematch">Rematch</button>
+        <button class="btn ghost" id="b-change">Change players</button>
+        <button class="btn green" id="b-shareres">Share</button>
+      </div>
+      <div class="status" id="res-wait"></div>
+      <button class="link" id="b-res-menu">Main menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- IN-MATCH CONTROLS -->
+<div id="ctl">
+  <button class="pbtn" id="b-pause" aria-label="Pause">II</button>
+  <div class="pad-l">
+    <div class="tb" id="tL">&#9664;</div>
+    <div class="tb" id="tR">&#9654;</div>
+  </div>
+  <div class="pad-r">
+    <div class="tb sp" id="tS"><span>Special</span></div>
+    <div class="tb hv" id="tB"><span>Heavy</span></div>
+    <div class="tb lt" id="tA"><span>Light</span></div>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<section class="screen modal" id="s-pause">
+  <div class="panel center">
+    <div class="h">Drinks break</div>
+    <button class="btn" id="b-resume">Resume</button>
+    <div class="muted keys">Keyboard: A / D move &middot; J light &middot; K heavy &middot; L or Space special</div>
+    <button class="btn ghost" id="b-quit">Quit match</button>
+  </div>
+</section>
+
+<!-- CREDITS -->
+<section class="screen modal" id="s-credits">
+  <div class="panel center credits">
+    <div class="h">Photo credits</div>
+    <p class="muted">Cricketer photos are from Wikimedia Commons under their free licences, cropped. Tap a name for the source and licence.</p>
+    <div id="credit-list"></div>
+    <button class="btn" id="b-credits-close">Close</button>
+  </div>
+</section>
+
+<div id="toast"></div>
+<div id="rotate"><div class="phone-ic"></div><div>Rotate your phone for the full dhulai</div></div>
+
+<script src="game.js"></script>
+</body>
+</html>

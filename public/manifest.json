@@ -1,0 +1,10 @@
+{
+  "name": "Dhulai Premier League",
+  "short_name": "DPL",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0E1B3D",
+  "theme_color": "#0E1B3D",
+  "icons": [{ "src": "assets/heads/victim_smile.jpg", "sizes": "256x256", "type": "image/jpeg" }]
+}

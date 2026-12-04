@@ -132,6 +132,12 @@ const Snd = {
       case 'end': [784, 659, 523].forEach((f, i) => this.tone(f, f, 0.25, 'square', 0.13, i * 0.2)); break;
       case 'beat': this.tone(120, 50, 0.2, 'sine', 0.8); this.noise(0.06, 'highpass', 4000, 1, 0.4, 0.05); break;
       case 'click': this.tone(900, 900, 0.03, 'square', 0.08); break;
+      case 'airhorn': [0, 0.16, 0.32].forEach((d, i) => { const len = i === 2 ? 0.7 : 0.11; [466, 699, 932].forEach(f => this.tone(f, f * 0.97, len, 'sawtooth', 0.11, d, 0.01)); }); break;
+      case 'sad': [392, 370, 349].forEach((f, i) => this.tone(f, f * 0.98, 0.32, 'sawtooth', 0.16, i * 0.36, 0.03));
+        for (let k = 0; k < 6; k++) this.tone(330 + (k % 2 ? 8 : -8), 328, 0.16, 'sawtooth', 0.15, 1.08 + k * 0.15, 0.02); break;
+      case 'drama': [0, 0.38, 0.6].forEach((d, i) => { this.tone(i === 2 ? 60 : 75, 32, 0.5, 'sine', 1, d); this.noise(0.2, 'lowpass', 500, 1, 0.6, 0.18, d); });
+        [523, 554, 740].forEach(f => this.tone(f, f, 1.1, 'sawtooth', 0.05, 0.6, 0.02)); break;
+      case 'boom': this.tone(62, 28, 0.9, 'sine', 1); this.noise(0.3, 'lowpass', 300, 1, 0.7, 0.25); break;
     }
   },
   startMatchAudio() {
@@ -151,6 +157,60 @@ const Snd = {
   stopMatchAudio() { if (this.amb) { try { this.amb.stop(); } catch (e) { } this.amb = null; } clearInterval(this.beatTimer); },
 };
 
+
+/* ------------------------------------------------------------ MEME SOUNDS
+   Every big moment gets a meme caption, a synthesized sting and the line read
+   out by the phone's own Hindi voice. Drop a real clip into assets/sfx/<id>.mp3
+   (for example assets/sfx/wicket.mp3) and it plays instead. */
+const MEMES = {
+  start:   { sting: 'drama',   lines: ['Mitron!', 'Shuru karte hain, bina kisi bakwas ke!', 'Bhaiyon aur behno, dhulai shuru!'] },
+  six:     { sting: 'airhorn', lines: ['Ye kya ho raha hai?!', 'Bahut hard!', 'Kya baat hai!', 'Ekdum kadak!'] },
+  combo:   { sting: 'airhorn', lines: ['Bas kar pagle, rulayega kya?', 'Itna maarna zaroori hai kya?'] },
+  wicket:  { sting: 'sad',     lines: ['Moye moye!', 'Khatam, tata, bye bye!', 'Gaya kaam se!'] },
+  special: { sting: 'drama',   lines: ['Ye toh hona hi tha!', 'Dekh raha hai Binod?', 'Main jhukega nahi!'] },
+  beg:     { sting: 'sad',     lines: ['Bhai kya kar raha hai tu?', 'Mujhe jaane do yaar!', 'Aai shapath, chhod do!'] },
+  whiff:   { sting: 'boom',    lines: ['Ho gaya bhai?', 'Itna confidence?', 'Kuch bhi!'] },
+  event:   { sting: 'boom',    lines: ['Aaila!', 'Ab kya karega?', 'Ye toh scene ho gaya!'] },
+  last10:  { sting: 'drama',   lines: ['Picture abhi baaki hai mere dost!', 'Dus second! Jaldi karo!'] },
+  win:     { sting: 'airhorn', lines: ['Mauj kardi!', 'Apna time aa gaya!', 'Jeet gaye bhai!'] },
+  lose:    { sting: 'sad',     lines: ['Ek dum se waqt badal diya!', 'Moye moye!', 'Ye dukh kaahe khatam nahi hota?'] },
+  tie:     { sting: 'drama',   lines: ['Utha le re Baba!', 'Dono ne hi dhoya!'] },
+};
+const Meme = {
+  on: true, clips: {}, last: 0, voice: null, probed: false,
+  init() {
+    try { this.on = localStorage.getItem('dpl_meme') !== '0'; } catch (e) { }
+    if (window.speechSynthesis) {
+      const pickV = () => { const vs = speechSynthesis.getVoices(); this.voice = vs.find(v => /hi[-_]IN/i.test(v.lang)) || vs.find(v => /en[-_]IN/i.test(v.lang)) || null; };
+      pickV(); speechSynthesis.onvoiceschanged = pickV;
+    }
+  },
+  unlock() { // called from a tap: lets iOS speak later, and loads any custom clips once
+    if (window.speechSynthesis && !this._u) { this._u = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { } }
+    if (this.probed || !Snd.ctx) return; this.probed = true;
+    for (const id of Object.keys(MEMES)) {
+      fetch(`assets/sfx/${id}.mp3`).then(r => r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)
+        .then(b => b && Snd.ctx.decodeAudioData(b)).then(buf => { if (buf) this.clips[id] = buf; }).catch(() => { });
+    }
+  },
+  setOn(v) { this.on = v; try { localStorage.setItem('dpl_meme', v ? '1' : '0'); } catch (e) { } if (!v && window.speechSynthesis) speechSynthesis.cancel(); },
+  // returns the caption it chose so the caller can show it
+  fire(id, force) {
+    const m = MEMES[id]; if (!m) return null;
+    const now = performance.now(); if (!force && now - this.last < 2600) return null; this.last = now;
+    const line = pick(m.lines);
+    if (this.on && !Snd.muted && Snd.ctx) {
+      if (this.clips[id]) { const src = Snd.ctx.createBufferSource(); src.buffer = this.clips[id]; src.connect(Snd.out); src.start(); }
+      else { Snd.play(m.sting); this.say(line, m.sting === 'sad' ? 0.85 : 1.15); }
+    }
+    return line;
+  },
+  say(text, pitch) {
+    if (!window.speechSynthesis) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[!?]+/g, '!')); u.lang = this.voice ? this.voice.lang : 'hi-IN'; if (this.voice) u.voice = this.voice; u.rate = 1.05; u.pitch = pitch; u.volume = 1; setTimeout(() => speechSynthesis.speak(u), 250); } catch (e) { }
+  },
+};
+
 /* ------------------------------------------------------------ SIMULATION */
 function newStats() {
   return { hits: 0, slaps: 0, bat: 0, sixes: 0, air: 0, dist: 0, wickets: 0, begs: 0, brave: 0, trains: 0, paatis: 0, dhols: 0, vada: 0, chappal: 0, maxCombo: 0, calls: 0, specials: 0, steals: 0, darks: 0 };
@@ -163,6 +223,7 @@ class Sim {
     this.nextRound();
   }
   emit(o) { this.fx.push(o); }
+  meme(id) { this.emit({ k: 'meme', id }); }
   say(key) { this.emit({ k: 'say', s: pick(LINES[key]).replace(/\{V\}/g, this.cfg.vname) }); }
   nP() { return this.cfg.p[1] ? 2 : 1; }
   nextRound() {
@@ -187,12 +248,12 @@ class Sim {
     if (this.phase === 'intro') {
       this.phaseT -= dt; this.updVictim(dt, true);
       for (let i = 0; i < this.p.length; i++) this.syncSeen(i, this.brains[i] ? this.brains[i].inp : inputs[i]);
-      if (this.phaseT <= 0) { this.phase = 'play'; this.emit({ k: 'go' }); }
+      if (this.phaseT <= 0) { this.phase = 'play'; this.emit({ k: 'go' }); if (this.round === 1) this.meme('start'); }
       return;
     }
     if (this.phase === 'end') { this.phaseT -= dt; this.updVictim(dt, true); if (this.phaseT <= 0) this.finishRound(); return; }
     const prev = this.time; this.time -= dt;
-    if (prev > 10 && this.time <= 10) { this.say('last'); this.emit({ k: 'snd', n: 'horn' }); }
+    if (prev > 10 && this.time <= 10) { this.say('last'); this.emit({ k: 'snd', n: 'horn' }); this.meme('last10'); }
     if (prev > 35 && this.time <= 35) { this.st.calls += 1 + (Math.random() < 0.4 ? 1 : 0); this.emit({ k: 'call' }); this.say('call'); }
     if (this.time <= 0) { this.time = 0; this.endRound(); return; }
     for (let i = 0; i < this.p.length; i++) this.updPlayer(i, dt, this.brains[i] ? this.cpu(i, dt) : (inputs[i] || newInput()));
@@ -305,15 +366,15 @@ class Sim {
     S.hits++; if (o.kind === 'slap') S.slaps++; if (o.kind === 'bat') S.bat++; if (runs >= 6) S.sixes++;
     if (S.hits === 1) this.say('first');
     this.emit({ k: 'hit', x: v.x, y: v.y - 120, runs, big: !!o.big || runs >= 6, p: i, kind: o.kind, tags });
-    if (runs >= 6) { if (Math.random() < 0.55) this.say('six'); this.emit({ k: 'snd', n: 'crowd' }); }
+    if (runs >= 6) { if (Math.random() < 0.55) this.say('six'); this.emit({ k: 'snd', n: 'crowd' }); if (Math.random() < 0.6) this.meme('six'); }
     else if (runs >= 4 && Math.random() < 0.3) this.say('four');
-    if (c.cb > 0 && c.cb % 10 === 0) this.say('combo');
+    if (c.cb > 0 && c.cb % 10 === 0) { this.say('combo'); this.meme('combo'); }
     this.hitstop = o.big ? 0.07 : 0.03;
     if (v.h <= 0 && v.st !== 'script') {
       v.h = 0; c.r += 10; S.wickets++; v.st = 'ko'; v.t = 2.4; v.held = -1;
       v.vx = (o.kx || c.f * 300) * 0.8; v.vy = Math.min(o.ky || -500, -500); v.vr = rnd(10, 16) * Math.sign(v.vx || 1);
       v.pl = Math.min(4, v.pl + 1); v.face = 'normal';
-      this.say('wicket'); this.emit({ k: 'wicket', x: v.x, y: v.y - 150, p: i }); this.hitstop = 0.2; return;
+      this.say('wicket'); this.emit({ k: 'wicket', x: v.x, y: v.y - 150, p: i }); this.meme('wicket'); this.hitstop = 0.2; return;
     }
     this.knock(o);
   }
@@ -350,7 +411,7 @@ class Sim {
       case 'brave':
         if (v.t <= 0) {
           v.st = 'down'; v.t = 1.1; v.vx = v.dir * 250; v.vy = -280; v.vr = v.dir * 14; v.free = 2.5; v.face = 'normal';
-          this.st.brave++; this.say('brave'); this.emit({ k: 'pop', x: v.x, y: v.y - 240, s: 'WHIFF!', c: '#FFF6E0' }); this.emit({ k: 'snd', n: 'whoosh' });
+          this.st.brave++; this.say('brave'); this.meme('whiff'); this.emit({ k: 'pop', x: v.x, y: v.y - 240, s: 'WHIFF!', c: '#FFF6E0' }); this.emit({ k: 'snd', n: 'whoosh' });
         }
         break;
       case 'dance': if (v.t <= 0) v.st = 'idle'; break;
@@ -359,7 +420,7 @@ class Sim {
   }
   getUp() {
     const v = this.v; v.st = 'idle'; v.rot = 0;
-    if (Math.random() < 0.14) { v.st = 'beg'; v.t = 2.2; this.st.begs++; this.say('beg'); this.emit({ k: 'snd', n: 'yelp' }); }
+    if (Math.random() < 0.14) { v.st = 'beg'; v.t = 2.2; this.st.begs++; this.say('beg'); this.meme('beg'); this.emit({ k: 'snd', n: 'yelp' }); }
     else if (!v.braveUsed && this.time < 50 && Math.random() < 0.3) {
       v.braveUsed = true; v.st = 'brave'; v.t = 1.3; v.face = 'brave';
       const n = this.nearest(); v.dir = n && n.x < v.x ? -1 : 1;
@@ -435,7 +496,7 @@ class Sim {
     if (e.k === 'train') {
       e.x = -150 + e.t * 1900;
       if (!e.got && e.x > v.x - 40 && v.st !== 'script') {
-        e.got = true; this.st.trains++; this.say('train');
+        e.got = true; this.st.trains++; this.say('train'); this.meme('event');
         if (v.last >= 0 && this.hittable(v.last)) this.hitV(v.last, { runs: 6, kx: 0, ky: 0, dmg: 15, kind: 'env', big: true, meter: 10, noKb: true });
         v.st = 'gone'; v.held = -1; if (v.h <= 0) v.h = 100;
       }
@@ -445,7 +506,7 @@ class Sim {
       }
     } else if (e.k === 'paati') {
       if (!e.done && e.t >= 0.45) {
-        e.done = true; this.st.paatis++; this.say('paati'); e.x = v.x;
+        e.done = true; this.st.paatis++; this.say('paati'); this.meme('event'); e.x = v.x;
         if (v.st !== 'gone' && v.st !== 'ko') this.envHit({ runs: 4, kx: 0, ky: 0, dmg: 12, kind: 'env', big: true, stun: 1.6, meter: 8 });
         if (v.st !== 'ko' && v.st !== 'air') { v.st = 'stun'; v.t = 1.6; }
         this.emit({ k: 'snd', n: 'wall' });
@@ -453,7 +514,7 @@ class Sim {
       if (e.t > 4.5) e.k = null;
     } else if (e.k === 'dhol') {
       if (!e.done && e.t >= 0.2) {
-        e.done = true; this.st.dhols++; this.say('dhol'); this.emit({ k: 'snd', n: 'dhol' }); this.emit({ k: 'shock' });
+        e.done = true; this.st.dhols++; this.say('dhol'); this.meme('event'); this.emit({ k: 'snd', n: 'dhol' }); this.emit({ k: 'shock' });
         for (const c of this.p) if (!c.sp) c.vy = -380;
         if (v.st !== 'gone' && v.st !== 'ko') this.envHit({ runs: 2, kx: rnd(-150, 150), ky: -1150, dmg: 8, kind: 'env', big: true, meter: 8 });
       }
@@ -472,7 +533,7 @@ class Sim {
   startSpecial(i) {
     const c = this.p[i], C = CHARS[c.id], v = this.v;
     c.m = 0; c.sp = { k: c.id, t: 0, n: 0 }; c.st = 'special'; c.an = 0; c.at = null; c.tx = null;
-    this.emit({ k: 'special', p: i, name: C.sp }); this.emit({ k: 'snd', n: 'tutari' }); this.st.specials++;
+    this.emit({ k: 'special', p: i, name: C.sp }); this.meme('special'); this.emit({ k: 'snd', n: 'tutari' }); this.st.specials++;
     this.emit({ k: 'bubble', x: c.x, y: c.y - 260, s: C.line, p: i });
     if (c.id === 'kohli') c.buff = 6.5;
     if (c.id === 'dhoni' && this.hittable(i) && v.st !== 'gone') { c.x = clamp(v.x - c.f * 50, 40, W - 40); v.held = i; v.st = 'script'; v.vx = v.vy = 0; }
@@ -604,17 +665,47 @@ class Sim {
 
 /* -------------------------------------------------------------- RENDERER */
 const cv = $('#cv'), ctx = cv.getContext('2d');
+
+/* Phones held upright (or with rotation lock on) get the whole game turned
+   sideways in CSS, so it is always played in landscape. */
+const View = {
+  w: innerWidth, h: innerHeight, rot: false, key: '',
+  update() {
+    const iw = innerWidth, ih = innerHeight, a = document.activeElement;
+    if (a && a.tagName === 'INPUT' && this.key) return; // keyboard open: keep layout
+    const rot = matchMedia('(pointer:coarse)').matches && ih > iw;
+    const key = iw + 'x' + ih + rot; if (key === this.key) return; this.key = key;
+    this.rot = rot; this.w = rot ? ih : iw; this.h = rot ? iw : ih;
+    const r = document.documentElement.style;
+    document.documentElement.classList.toggle('rot', rot); document.documentElement.classList.toggle('short', this.h <= 430);
+    r.setProperty('--W', this.w + 'px'); r.setProperty('--H', this.h + 'px');
+    r.setProperty('--u', Math.min(this.h / 100, this.w * 0.0055).toFixed(2) + 'px');
+    R.resize();
+  },
+  init() {
+    const u = () => this.update(), later = () => { u(); setTimeout(u, 120); setTimeout(u, 400); };
+    addEventListener('resize', u); addEventListener('orientationchange', later);
+    if (window.visualViewport) visualViewport.addEventListener('resize', u);
+    document.addEventListener('focusout', () => setTimeout(u, 300));
+    u();
+  },
+};
+const Wake = {
+  l: null,
+  async on() { try { if (navigator.wakeLock && !this.l && !document.hidden) { this.l = await navigator.wakeLock.request('screen'); this.l.addEventListener('release', () => { this.l = null; }); } } catch (e) { } },
+};
+
 const R = {
   sc: 1, ox: 0, oy: 0, dpr: 1, bg: null, bgKey: '', t: 0,
-  parts: [], floats: [], shake: 0, banner: null, ticker: null, tickerQ: [], flash: 0, warn: null, call: 0, bubbles: [], shades: [], crowd: 0, intro: null,
+  parts: [], floats: [], shake: 0, meme: null, banner: null, ticker: null, tickerQ: [], flash: 0, warn: null, call: 0, bubbles: [], shades: [], crowd: 0, intro: null,
   resize() {
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.round(innerWidth * this.dpr); cv.height = Math.round(innerHeight * this.dpr);
+    cv.width = Math.round(View.w * this.dpr); cv.height = Math.round(View.h * this.dpr);
     this.sc = Math.min(cv.width / W, cv.height / H);
     this.ox = (cv.width / this.sc - W) / 2; this.oy = (cv.height / this.sc - H) / 2;
     this.bgKey = '';
   },
-  reset() { this.parts = []; this.floats = []; this.banner = null; this.ticker = null; this.tickerQ = []; this.warn = null; this.call = 0; this.bubbles = []; this.shades = []; this.flash = 0; this.shake = 0; },
+  reset() { this.meme = null; this.parts = []; this.floats = []; this.banner = null; this.ticker = null; this.tickerQ = []; this.warn = null; this.call = 0; this.bubbles = []; this.shades = []; this.flash = 0; this.shake = 0; },
   world(sx = 0, sy = 0) { ctx.setTransform(this.sc, 0, 0, this.sc, (this.ox + sx) * this.sc, (this.oy + sy) * this.sc); },
   getBg(arena) {
     const key = arena + cv.width + 'x' + cv.height;
@@ -636,7 +727,7 @@ const R = {
           else if (big) this.shake = Math.max(this.shake, 8); else this.shake = Math.max(this.shake, 3);
           Snd.play(e.kind === 'slap' ? 'slap' : e.kind === 'ball' ? 'ball' : e.kind === 'item' ? 'item' : 'bat');
           if (Math.random() < 0.25) Snd.play('yelp');
-          if (e.p === me && navigator.vibrate && big) try { navigator.vibrate(30); } catch (x) { }
+          if (e.p === me && navigator.vibrate && big && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate(30); } catch (x) { }
           break;
         }
         case 'wicket':
@@ -656,6 +747,7 @@ const R = {
         case 'bubble': this.bubbles.push({ x: e.x, y: e.y, s: e.s, life: 1.3 }); break;
         case 'special': this.banner = { s: e.name.toUpperCase() + '!', sub: CHARS[App.snap && App.snap.p[e.p] ? App.snap.p[e.p].id : 'kohli'] ? '' : '', t: 1.4, c: e.p === 0 ? '#F5A300' : '#ff6b6b', special: true }; this.flash = 0.25; this.shake = 6; break;
         case 'say': this.tickerQ.push(e.s); break;
+        case 'meme': { const line = Meme.fire(e.id, e.id === 'wicket' || e.id === 'start' || e.id === 'last10'); if (line) this.meme = { s: line, t: 2.2 }; break; }
         case 'snd': Snd.play(e.n); break;
         case 'warn': this.warn = { k: e.ev, t: 3 }; break;
         case 'call': this.call = 2.6; Snd.play('ring'); break;
@@ -677,6 +769,7 @@ const R = {
     this.shake *= Math.pow(0.002, dt); if (this.shake < 0.3) this.shake = 0;
     if (this.flash > 0) this.flash -= dt; if (this.crowd > 0) this.crowd -= dt; if (this.call > 0) this.call -= dt;
     if (this.banner) { this.banner.t -= dt; if (this.banner.t <= 0) this.banner = null; }
+    if (this.meme) { this.meme.t -= dt; if (this.meme.t <= 0) this.meme = null; }
     if (this.intro) { this.intro.t -= dt; if (this.intro.t <= 0) this.intro = null; }
     if (this.endInfo) { this.endInfo.t -= dt; if (this.endInfo.t <= 0) this.endInfo = null; }
     if (this.warn) { this.warn.t -= dt; if (this.warn.t <= 0) this.warn = null; }
@@ -1139,6 +1232,15 @@ function drawHUD(g, s, me, labels, R) {
     g.fillStyle = 'rgba(5,8,20,.85)'; g.fillRect(-R.ox, 200, W + 2 * R.ox, 100);
     txt(g, 'TIME!', 500, 228, 40, '#F5A300', 'center', true, "'Rozha One', serif", 400); txt(g, m, 500, 272, 24, '#FFF6E0');
   }
+  // meme caption: classic white text with a heavy black outline
+  if (R.meme) {
+    const m = R.meme, pop = clamp((2.2 - m.t) * 8, 0, 1), sc = 0.6 + 0.4 * pop + (m.t < 0.3 ? 0 : Math.sin(R.t * 18) * 0.015);
+    g.save(); g.globalAlpha = clamp(m.t * 3, 0, 1); g.translate(500, R.banner || R.intro ? 330 : 205); g.rotate(-0.03); g.scale(sc, sc);
+    g.font = "800 40px 'Baloo 2', Impact, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = 40; while (g.measureText(m.s.toUpperCase()).width > 760 && size > 22) { size -= 2; g.font = `800 ${size}px 'Baloo 2', Impact, sans-serif`; }
+    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#000'; g.strokeText(m.s.toUpperCase(), 0, 0);
+    g.fillStyle = '#fff'; g.fillText(m.s.toUpperCase(), 0, 0); g.restore();
+  }
   // commentary ticker
   if (R.ticker) {
     const a = clamp(R.ticker.t * 3, 0, 1); g.globalAlpha = a;
@@ -1164,18 +1266,28 @@ const Input = {
       else if (e.code === 'Escape' && App.inMatch) App.togglePause();
     });
     addEventListener('keyup', e => { if (KM[e.code]) { this.keys.delete(KM[e.code]); this.recompute(); } });
-    const hold = (id, k) => {
-      const el = $(id); const on = e => { e.preventDefault(); this.touch[k] = true; el.classList.add('down'); this.recompute(); };
-      const off = e => { e.preventDefault(); this.touch[k] = false; el.classList.remove('down'); this.recompute(); };
-      el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
+    // Movement pad: one area for both arrows. A thumb can slide between them, and
+    // keeps moving if it drifts off the pad, until it lifts.
+    const pad = $('.pad-l'), tL = $('#tL'), tR = $('#tR'), held = new Map();
+    const dirAt = (x, y) => { const el = document.elementFromPoint(x, y); return !el ? null : el.closest('#tL') ? 'L' : el.closest('#tR') ? 'R' : null; };
+    const near = (x, y) => { const a = tL.getBoundingClientRect(), b = tR.getBoundingClientRect(); const d = r => Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); return d(a) <= d(b) ? 'L' : 'R'; };
+    const sync = () => {
+      let L = false, Rr = false; for (const d of held.values()) { if (d === 'L') L = true; else if (d === 'R') Rr = true; }
+      this.touch.L = L; this.touch.R = Rr; tL.classList.toggle('down', L); tR.classList.toggle('down', Rr); this.recompute();
     };
+    pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { } held.set(e.pointerId, dirAt(e.clientX, e.clientY) || near(e.clientX, e.clientY)); sync(); });
+    pad.addEventListener('pointermove', e => { if (!held.has(e.pointerId)) return; const d = dirAt(e.clientX, e.clientY); if (d && d !== held.get(e.pointerId)) { held.set(e.pointerId, d); sync(); } });
+    const lift = e => { if (held.delete(e.pointerId)) sync(); };
+    pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift); pad.addEventListener('lostpointercapture', lift);
     const tap = (id, k) => {
       const el = $(id);
-      el.addEventListener('pointerdown', e => { e.preventDefault(); this.press(k); el.classList.add('down'); });
-      const off = () => el.classList.remove('down'); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
+      el.addEventListener('pointerdown', e => { e.preventDefault(); this.press(k); el.classList.add('down'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('down'), 140); });
     };
-    hold('#tL', 'L'); hold('#tR', 'R'); tap('#tA', 'a'); tap('#tB', 'b'); tap('#tS', 's');
-    addEventListener('blur', () => { this.keys.clear(); this.touch.L = this.touch.R = false; this.recompute(); });
+    tap('#tA', 'a'); tap('#tB', 'b'); tap('#tS', 's');
+    for (const el of document.querySelectorAll('#ctl')) el.addEventListener('contextmenu', e => e.preventDefault());
+    this.releaseAll = () => { held.clear(); this.keys.clear(); sync(); };
+    addEventListener('blur', () => this.releaseAll());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
   },
 };
 
@@ -1214,9 +1326,11 @@ const App = {
     try { Snd.muted = localStorage.getItem('dpl_mute') === '1'; } catch (e) { }
     this.syncName();
     $('#b-sound').textContent = 'Sound: ' + (Snd.muted ? 'off' : 'on');
-    const on = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); Snd.init(); Snd.play('click'); fn(e); });
+    Meme.init(); $('#b-meme').textContent = 'Meme sounds: ' + (Meme.on ? 'on' : 'off');
+    const on = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); Snd.init(); Meme.unlock(); Snd.play('click'); Wake.on(); fn(e); });
     on('#b-start', () => { this.fullscreen(); const q = new URLSearchParams(location.search).get('room'); if (q) { this.show('s-room'); $('#join-code').value = q.toUpperCase(); this.join(); } else this.show('s-menu'); });
     on('#b-back-title', () => this.show('s-title'));
+    on('#b-meme', () => { Meme.setOn(!Meme.on); $('#b-meme').textContent = 'Meme sounds: ' + (Meme.on ? 'on' : 'off'); if (Meme.on) Meme.fire('six', true); });
     on('#b-sound', () => { Snd.setMute(!Snd.muted); $('#b-sound').textContent = 'Sound: ' + (Snd.muted ? 'off' : 'on'); try { localStorage.setItem('dpl_mute', Snd.muted ? '1' : '0'); } catch (x) { } });
     on('#b-cpu', () => { this.mode = 'cpu'; this.me = 0; this.picks = [null, pick(CHAR_IDS)]; this.active = 0; this.openSelect(); });
     on('#b-practice', () => { this.mode = 'practice'; this.me = 0; this.picks = [null, null]; this.active = 0; this.openSelect(); });
@@ -1406,6 +1520,7 @@ const App = {
     this.drawResFace(res);
     this.lastShare = `${res.vname} just got thrashed in Dhulai Premier League! ${S.hits} blows, ${S.sixes} sixes, ${S.wickets} knockouts, ${S.calls} missed calls from Aai. Title: "${title}". Humiliation index ${hi}/100.`;
     this.show('s-result'); Snd.play('crowd');
+    setTimeout(() => Meme.fire(res.mode === 'practice' ? 'win' : res.winner < 0 ? 'tie' : res.winner === this.me ? 'win' : 'lose', true), 700);
   },
   best(r) { try { const b = Math.max(r, +(localStorage.getItem('dpl_best') || 0)); localStorage.setItem('dpl_best', b); return b; } catch (e) { return r; } },
   titleFor(S, hi) {
@@ -1479,10 +1594,9 @@ const App = {
 };
 
 /* ----------------------------------------------------------------- BOOT */
-addEventListener('resize', () => R.resize());
-R.resize(); Input.init(); App.init();
+View.init(); Input.init(); App.init();
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; App.frame(dt); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 document.fonts && document.fonts.ready.then(() => { R.bgKey = ''; });
-document.addEventListener('visibilitychange', () => { if (document.hidden && App.inMatch && App.mode !== 'friend') App.togglePause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && App.inMatch && App.mode !== 'friend') App.togglePause(true); if (!document.hidden && App.inMatch) Wake.on(); });

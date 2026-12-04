@@ -12,6 +12,14 @@ A mobile-first browser game. Two cricketers get 60 seconds to score as many runs
 
 Controls: on phones, left thumb moves, right thumb has **Light**, **Heavy** and **Special** (fills with hits). On a keyboard: `A`/`D` move, `J` light, `K` heavy, `L` or `Space` special, `Esc` pause.
 
+On phones the game always plays sideways. If your phone's rotation lock is on, hold it sideways anyway: the game turns itself. Slide your left thumb between the arrows to change direction without lifting it. The screen stays awake during play.
+
+### Meme sounds
+
+Sixes, knockouts, specials, begging, arena events, the last 10 seconds and the final result each get a meme caption, a sound sting and the line read out by the phone's Hindi voice. Turn them off with *Meme sounds* in the menu.
+
+To use real clips, put an `.mp3` in `public/assets/sfx/` named after the moment (`start`, `six`, `combo`, `wicket`, `special`, `beg`, `whiff`, `event`, `last10`, `win`, `lose`, `tie`), then redeploy. That clip plays instead of the built-in one. The list is in `public/assets/sfx/README.txt`. Files there are public on the live site and in the repo, so only add clips you're allowed to share.
+
 ### Scoring
 
 | Event | Runs |

@@ -159,8 +159,7 @@ const Snd = {
 
 
 /* ------------------------------------------------------------ MEME SOUNDS
-   Every big moment gets a meme caption, a synthesized sting and the line read
-   out by the phone's own Hindi voice. Drop a real clip into assets/sfx/<id>.mp3
+   Every big moment gets a meme caption and a synthesized sting. Drop a real clip into assets/sfx/<id>.mp3
    (for example assets/sfx/wicket.mp3) and it plays instead. */
 const MEMES = {
   start:   { sting: 'drama',   lines: ['Mitron!', 'Shuru karte hain, bina kisi bakwas ke!', 'Bhaiyon aur behno, dhulai shuru!'] },
@@ -177,23 +176,18 @@ const MEMES = {
   tie:     { sting: 'drama',   lines: ['Utha le re Baba!', 'Dono ne hi dhoya!'] },
 };
 const Meme = {
-  on: true, clips: {}, last: 0, voice: null, probed: false,
+  on: true, clips: {}, last: 0, probed: false,
   init() {
     try { this.on = localStorage.getItem('dpl_meme') !== '0'; } catch (e) { }
-    if (window.speechSynthesis) {
-      const pickV = () => { const vs = speechSynthesis.getVoices(); this.voice = vs.find(v => /hi[-_]IN/i.test(v.lang)) || vs.find(v => /en[-_]IN/i.test(v.lang)) || null; };
-      pickV(); speechSynthesis.onvoiceschanged = pickV;
-    }
   },
-  unlock() { // called from a tap: lets iOS speak later, and loads any custom clips once
-    if (window.speechSynthesis && !this._u) { this._u = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { } }
+  unlock() { // called from a tap: loads any custom clips once
     if (this.probed || !Snd.ctx) return; this.probed = true;
     for (const id of Object.keys(MEMES)) {
       fetch(`assets/sfx/${id}.mp3`).then(r => r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)
         .then(b => b && Snd.ctx.decodeAudioData(b)).then(buf => { if (buf) this.clips[id] = buf; }).catch(() => { });
     }
   },
-  setOn(v) { this.on = v; try { localStorage.setItem('dpl_meme', v ? '1' : '0'); } catch (e) { } if (!v && window.speechSynthesis) speechSynthesis.cancel(); },
+  setOn(v) { this.on = v; try { localStorage.setItem('dpl_meme', v ? '1' : '0'); } catch (e) { } },
   // returns the caption it chose so the caller can show it
   fire(id, force) {
     const m = MEMES[id]; if (!m) return null;
@@ -201,13 +195,9 @@ const Meme = {
     const line = pick(m.lines);
     if (this.on && !Snd.muted && Snd.ctx) {
       if (this.clips[id]) { const src = Snd.ctx.createBufferSource(); src.buffer = this.clips[id]; src.connect(Snd.out); src.start(); }
-      else { Snd.play(m.sting); this.say(line, m.sting === 'sad' ? 0.85 : 1.15); }
+      else Snd.play(m.sting);
     }
     return line;
-  },
-  say(text, pitch) {
-    if (!window.speechSynthesis) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[!?]+/g, '!')); u.lang = this.voice ? this.voice.lang : 'hi-IN'; if (this.voice) u.voice = this.voice; u.rate = 1.05; u.pitch = pitch; u.volume = 1; setTimeout(() => speechSynthesis.speak(u), 250); } catch (e) { }
   },
 };
 

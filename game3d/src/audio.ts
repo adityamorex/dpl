@@ -1,6 +1,6 @@
-/* Synthesised sound (no downloads): punches, bat cracks, body thuds, crowd,
+/* Synthesised sound (no downloads): punches, bat cracks, body thuds,
    stingers. Drop real CC0 files into public/sfx/<name>.mp3 to override any. */
-let ctx: AudioContext | null = null, master: GainNode, crowdG: GainNode, noiseBuf: AudioBuffer;
+let ctx: AudioContext | null = null, master: GainNode, noiseBuf: AudioBuffer;
 export const Sound = { on: localStorage.getItem('dpl3d-sound') !== 'off' };
 const files = new Map<string, AudioBuffer | null>();
 
@@ -10,10 +10,6 @@ export function unlockAudio() {
   master = ctx.createGain(); master.gain.value = Sound.on ? 0.9 : 0; master.connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  // crowd bed: band-passed noise, swells with hype
-  const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
-  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.6;
-  crowdG = ctx.createGain(); crowdG.gain.value = 0.05; n.connect(bp).connect(crowdG).connect(master); n.start();
   for (const k of ['punch', 'bat', 'thud', 'whoosh', 'six', 'ko', 'whistle', 'boing', 'special', 'crowd']) loadFile(k);
 }
 async function loadFile(k: string) {
@@ -21,7 +17,7 @@ async function loadFile(k: string) {
   try { const r = await fetch(`sfx/${k}.mp3`); if (!r.ok) return; const b = await ctx!.decodeAudioData(await r.arrayBuffer()); files.set(k, b); } catch { }
 }
 export function setSound(on: boolean) { Sound.on = on; localStorage.setItem('dpl3d-sound', on ? 'on' : 'off'); if (ctx) master.gain.value = on ? 0.9 : 0; }
-export function crowdLevel(h: number) { if (ctx) crowdG.gain.setTargetAtTime(0.04 + Math.min(1, h) * 0.22, ctx.currentTime, 0.25); }
+export function crowdLevel(_h: number) { /* no constant crowd hiss */ }
 
 function file(k: string, vol = 1, rate = 1) {
   const b = files.get(k); if (!b || !ctx) return false;
@@ -57,8 +53,5 @@ export function sfx(k: string, power = 1) {
 }
 export function crowdBurst(p = 1) {
   if (!ctx || !Sound.on) return; const t = ctx.currentTime;
-  if (file('crowd', 0.6 * p)) return;
-  const c = ctx, s = c.createBufferSource(); s.buffer = noiseBuf; const bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 900; bf.Q.value = 0.5;
-  const g = c.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.35 * p, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 1.8 + p * 0.5);
-  s.connect(bf).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + 2.6);
+  file('crowd', 0.6 * p); // real crowd file only; synth hiss removed
 }
